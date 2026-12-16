@@ -1,0 +1,9 @@
+{
+  "run_id": "a874ff48ae7b49f99fa88c75f68dae2b",
+  "model_sha256": "77a9b63c4138dec71636d57c7c68fda3769055c2905f2fd1cca785ea9d9db1e6",
+  "accuracy": 0.777324,
+  "precision": 0.968686,
+  "recall": 0.629159,
+  "f1": 0.76285,
+  "threshold": 0.5
+}
