@@ -1,0 +1,63 @@
+name: ML Pipeline CI
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "src/**"
+      - "tests/data/**"
+      - "params.yaml"
+      - "dvc.yaml"
+      - "requirements.txt"
+      - "docs/features.json"
+      - ".github/workflows/ml.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "src/**"
+      - "tests/data/**"
+      - "params.yaml"
+      - "dvc.yaml"
+      - "requirements.txt"
+      - "docs/features.json"
+      - ".github/workflows/ml.yml"
+
+jobs:
+  ml-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax and bytecode check
+        run: python -m compileall -q src tests/data
+
+      - name: Run data and pipeline tests
+        run: pytest tests/data -v
+
+      - name: Run ML pipeline on simulated data
+        env:
+          USE_SIMULATED: "true"
+        run: |
+          python -m src.data.prepare
+          python -m src.train
+          python -m src.evaluate
+
+      - name: Upload evaluation metrics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-metrics
+          path: models/metrics.json
+          if-no-files-found: error
