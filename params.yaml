@@ -1,0 +1,24 @@
+data:
+  use_simulated: true
+  raw_train_path: "NSL_Dataset/Train.txt"
+  raw_test_path: "NSL_Dataset/Test.txt"
+  simulated_dir: "data/simulated"
+  processed_dir: "data/processed"
+  features_path: "docs/features.json"
+  n_simulated_samples: 500
+  test_size: 0.2
+  seed: 42
+
+train:
+  seed: 42
+  model_type: "random_forest"
+  class_weight: "balanced"
+  n_estimators: 50
+  max_depth: 10
+  threshold: 0.5
+  model_path: "models/model.joblib"
+  sha256_path: "models/model.sha256"
+  metrics_path: "models/metrics.json"
+  mlflow_logging: false
+  mlflow_experiment: "secmlops"
+  mlflow_model_name: "secmlops_nids"
