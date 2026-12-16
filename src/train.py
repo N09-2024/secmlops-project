@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +126,43 @@ def train(params_path: str | Path = "params.yaml") -> None:
     sha_path.write_text(f"{sha256_hex}\n", encoding="utf-8")
 
     logger.info("Saved model to %s (sha256=%s)", model_path, sha256_hex[:12])
+    _log_to_mlflow(pipeline, train_params, sha256_hex)
+
+
+def _log_to_mlflow(
+    pipeline: Pipeline, train_params: dict[str, Any], sha256_hex: str
+) -> None:
+    """Log training parameters and model to MLflow if enabled and configured."""
+    if not train_params.get("mlflow_logging", False):
+        return
+    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI")
+    if not tracking_uri:
+        logger.warning("mlflow_logging is enabled but MLFLOW_TRACKING_URI is unset; skipping.")
+        return
+
+    import mlflow
+    import mlflow.sklearn
+
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment(train_params.get("mlflow_experiment", "secmlops"))
+    with mlflow.start_run(run_name="train"):
+        mlflow.log_params(
+            {
+                "model_type": train_params.get("model_type"),
+                "n_estimators": train_params.get("n_estimators"),
+                "max_depth": train_params.get("max_depth"),
+                "class_weight": train_params.get("class_weight"),
+                "seed": train_params.get("seed"),
+                "threshold": train_params.get("threshold"),
+            }
+        )
+        mlflow.set_tag("model_sha256", sha256_hex)
+        mlflow.sklearn.log_model(
+            pipeline,
+            artifact_path="model",
+            registered_model_name=train_params.get("mlflow_model_name", "secmlops_nids"),
+        )
+    logger.info("Logged model and params to MLflow (%s)", tracking_uri)
 
 
 if __name__ == "__main__":
