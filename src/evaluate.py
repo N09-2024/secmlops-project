@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -85,7 +86,38 @@ def evaluate(params_path: str | Path = "params.yaml") -> dict[str, Any]:
         f.write("\n")
 
     logger.info("Evaluation metrics saved to %s: %s", metrics_path, metrics)
+    _log_metrics_to_mlflow(train_params, metrics)
     return metrics
+
+
+def _log_metrics_to_mlflow(
+    train_params: dict[str, Any], metrics: dict[str, Any]
+) -> None:
+    """Log evaluation metrics to MLflow if enabled and configured."""
+    if not train_params.get("mlflow_logging", False):
+        return
+    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI")
+    if not tracking_uri:
+        logger.warning("mlflow_logging is enabled but MLFLOW_TRACKING_URI is unset; skipping.")
+        return
+
+    import mlflow
+
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment(train_params.get("mlflow_experiment", "secmlops"))
+    with mlflow.start_run(run_name="evaluate"):
+        mlflow.log_metrics(
+            {
+                "accuracy": metrics["accuracy"],
+                "precision": metrics["precision"],
+                "recall": metrics["recall"],
+                "f1": metrics["f1"],
+                "threshold": metrics["threshold"],
+            }
+        )
+        mlflow.set_tag("model_sha256", metrics["model_sha256"])
+        mlflow.set_tag("eval_run_id", metrics["run_id"])
+    logger.info("Logged evaluation metrics to MLflow (%s)", tracking_uri)
 
 
 if __name__ == "__main__":
