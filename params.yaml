@@ -1,5 +1,5 @@
 data:
-  use_simulated: true
+  use_simulated: false
   raw_train_path: "NSL_Dataset/Train.txt"
   raw_test_path: "NSL_Dataset/Test.txt"
   simulated_dir: "data/simulated"
@@ -13,8 +13,8 @@ train:
   seed: 42
   model_type: "random_forest"
   class_weight: "balanced"
-  n_estimators: 50
-  max_depth: 10
+  n_estimators: 100
+  max_depth: 16
   threshold: 0.5
   model_path: "models/model.joblib"
   sha256_path: "models/model.sha256"

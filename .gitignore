@@ -10,8 +10,8 @@ __pycache__/
 .env
 
 # Data & DVC artifacts (never commit datasets or large binaries)
-data/
-NSL_Dataset/
+/data/
+/NSL_Dataset/
 *.csv
 !corrm.csv
 !num_summary.csv
