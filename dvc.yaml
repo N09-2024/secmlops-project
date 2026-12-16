@@ -1,0 +1,46 @@
+stages:
+  data:
+    cmd: python -m src.data.prepare
+    deps:
+      - src/data/prepare.py
+      - src/data/schema.py
+      - docs/features.json
+    params:
+      - data
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m src.train
+    deps:
+      - src/train.py
+      - src/data/schema.py
+      - docs/features.json
+      - data/processed/train.csv
+    params:
+      - data.processed_dir
+      - data.features_path
+      - train
+    outs:
+      - models/model.joblib
+      - models/model.sha256
+
+  evaluate:
+    cmd: python -m src.evaluate
+    deps:
+      - src/evaluate.py
+      - src/train.py
+      - docs/features.json
+      - data/processed/test.csv
+      - models/model.joblib
+      - models/model.sha256
+    params:
+      - data.processed_dir
+      - data.features_path
+      - train.model_path
+      - train.sha256_path
+      - train.threshold
+      - train.metrics_path
+    metrics:
+      - models/metrics.json:
+          cache: false
