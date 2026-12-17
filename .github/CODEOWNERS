@@ -1,0 +1,50 @@
+# Propriété des fichiers — zéro zone partagée (SecMLOps)
+# P1 : @N09-2024 | P2 : @ItsFluFFy01 | P3 : @errajinour12 | P4 : @elouajidisafae
+
+# --- P1 : Données, entraînement, évaluation, DVC & CI ML ---
+/src/data/                          @N09-2024
+/src/train.py                       @N09-2024
+/src/evaluate.py                    @N09-2024
+/dvc.yaml                           @N09-2024
+/NSL_Dataset.dvc                    @N09-2024
+/.dvc/                              @N09-2024
+/requirements.txt                   @N09-2024
+/.gitignore                         @N09-2024
+/tests/data/                        @N09-2024
+/.github/workflows/ml.yml           @N09-2024
+/docs/features.json                 @N09-2024
+/docs/p1-data.md                    @N09-2024
+
+# --- P2 : Tuning Optuna, registre MLflow, promotion & rollback ---
+/src/registry/                      @ItsFluFFy01
+/src/tuning/                        @ItsFluFFy01
+/docker-compose.mlflow.yml          @ItsFluFFy01
+/tests/registry/                    @ItsFluFFy01
+/p2.mk                              @ItsFluFFy01
+/README_P2.md                       @ItsFluFFy01
+/docs/p2-*.md                       @ItsFluFFy01
+
+# --- P3 : API FastAPI, Docker, Makefile, tests de contrat & CD ---
+/api/                               @errajinour12
+/Dockerfile                         @errajinour12
+/docker-compose.yml                 @errajinour12
+/Makefile                           @errajinour12
+/tests/api/                         @errajinour12
+/tests/contract/                    @errajinour12
+/.github/workflows/cd.yml           @errajinour12
+/.github/CODEOWNERS                 @errajinour12
+/docs/p3-*.md                       @errajinour12
+
+# --- P4 : Monitoring, dérive, sécurité & réentraînement ---
+/monitoring/                        @elouajidisafae
+/src/drift/                         @elouajidisafae
+/docker-compose.monitoring.yml      @elouajidisafae
+/tests/monitoring/                  @elouajidisafae
+/.github/workflows/security.yml     @elouajidisafae
+/.github/workflows/retrain.yml      @elouajidisafae
+/docs/threat-model.md               @elouajidisafae
+/docs/p4-*.md                       @elouajidisafae
+
+# --- Fichiers partagés (revue croisée obligatoire) ---
+/params.yaml                        @N09-2024 @ItsFluFFy01
+/docs/contracts.md                  @N09-2024 @ItsFluFFy01 @errajinour12 @elouajidisafae
