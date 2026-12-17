@@ -25,6 +25,10 @@ model.pkl
 # MLflow local tracking
 mlruns/
 mlartifacts/
+mlflow.db
+mlflow_artifacts/
+reports/
+venv_p2/
 
 # OS & IDE
 .DS_Store

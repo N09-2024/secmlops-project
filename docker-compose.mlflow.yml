@@ -1,0 +1,17 @@
+# Service MLflow de P2. Lancer avec :
+#   docker compose -f docker-compose.yml -f docker-compose.mlflow.yml up
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.20.1
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --default-artifact-root mlflow-artifacts:/
+    ports:
+      - "127.0.0.1:5000:5000"   # local uniquement : le serveur MLflow n'a pas d'authentification
+    volumes:
+      - mlflow_data:/mlflow
+
+volumes:
+  mlflow_data:

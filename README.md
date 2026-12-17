@@ -1,268 +1,162 @@
-# 🔐 Network Intrusion Detection System (NIDS)
+# SecMLOps — Network Intrusion Detection System (NIDS)
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue?style=flat-square&logo=python)
-![ML](https://img.shields.io/badge/ML-Binary%20%7C%20Multi--class%20Classification-orange?style=flat-square)
-![Security](https://img.shields.io/badge/Domain-Cybersecurity%20%7C%20Network%20Security-red?style=flat-square)
-![Dataset](https://img.shields.io/badge/Dataset-NSL--KDD%20(KDDCUP'99)-lightblue?style=flat-square)
-![Flask](https://img.shields.io/badge/Deployed-Flask%20App-green?style=flat-square&logo=flask)
-![Docker](https://img.shields.io/badge/Container-Docker-blue?style=flat-square&logo=docker)
-![Stars](https://img.shields.io/github/stars/vicky60629/Network-Intrusion-Detection-System?style=flat-square)
-
-> **A machine learning-powered Network Intrusion Detection System (NIDS) that classifies network traffic as normal or malicious — detecting 4 major attack categories with high accuracy — deployed as a live Flask web application.**
+Pipeline **MLOps sécurisé** pour la détection d'intrusions réseau (**NSL-KDD**, classification binaire `0 = normal`, `1 = attack`), construit à partir du dépôt d'origine [vicky60629/Network-Intrusion-Detection-System](https://github.com/vicky60629/Network-Intrusion-Detection-System).
 
 ---
 
-## 📌 Problem Statement
+## État d'avancement du projet
 
-With the rapid growth of computer networks, **cybersecurity threats** are more dangerous and frequent than ever. Traditional rule-based security systems struggle to keep up with evolving attack patterns. This project builds a **machine learning-based NIDS** that can:
-
-- Automatically detect whether network activity is **normal or an attack** (binary classification)
-- Identify the **specific type of attack** across 4 major categories (multi-class classification)
-- Replace slow, manual rule-writing with a **data-driven, adaptive** detection system
-
-Achieving **98%+ detection rate** while keeping false alarm rates minimal — a benchmark reported in academic research on anomaly detection.
-
----
-
-## 🎯 Business & Security Impact
-
-| Stakeholder | Value Delivered |
-|-------------|----------------|
-| **Security Operations (SOC)** | Real-time automated triage of network alerts |
-| **IT Administrators** | Instantly identify attack type without manual log analysis |
-| **Enterprises** | Reduce Mean Time to Detect (MTTD) for cyber incidents |
-| **Government / Defense** | Protect critical infrastructure from advanced persistent threats |
+| Rôle | Périmètre | Statut |
+|---|---|---|
+| **P1** | Audit des données, validation Pandera, pipeline scikit-learn, évaluation SHA-256, DVC & CI | ✅ Intégré (`develop`) |
+| **P2** | Optimisation multi-modèles Optuna, registre MLflow, promotion, intégrité, rollback & audit | ✅ Intégré (`feat/p2-registry`) |
+| **P3** | API FastAPI de prédiction (remplacement de l'ancien `app.py`), conteneurisation & Makefile global | ⏳ En attente d'intégration |
+| **P4** | Monitoring de dérive (Evidently), sécurité supply-chain & automatisation CI/CD | ⏳ En attente d'intégration |
 
 ---
 
-## 🧠 Attack Categories Detected
+## Architecture réalisée (P1 + P2)
 
-This system classifies network traffic into **5 classes** — Normal plus 4 attack types:
-
-| Attack Type | Description | Example |
-|-------------|-------------|---------|
-| **Normal** | Legitimate network traffic | Regular HTTP, FTP, SSH requests |
-| **DOS** | Denial of Service — overwhelms resources to cause outage | SYN flood, Ping of Death |
-| **PROBE** | Surveillance/scanning to gather network info | Port scanning, Nmap |
-| **R2L** | Remote-to-Local — unauthorized access from a remote machine | Password guessing, FTP exploits |
-| **U2R** | User-to-Root — privilege escalation to gain root access | Buffer overflow, Rootkit installation |
-
----
-
-## 📊 Dataset — NSL-KDD (KDDCUP'99)
-
-- **Source:** [NSL-KDD Dataset — University of New Brunswick](http://www.unb.ca/cic/datasets/nsl.html)
-- **Type:** Widely used benchmark dataset for network-based anomaly detection research
-- **Files:** `Train.txt`, `Test.txt`
-
-### Feature Categories
-
-| Category | Description | Example Features |
-|----------|-------------|-----------------|
-| **Basic** | Connection-level features | `duration`, `protocol_type`, `service`, `flag` |
-| **Content** | Payload-level features | `num_failed_logins`, `num_file_creations`, `num_shells` |
-| **Traffic** | Time-window statistics | `count`, `srv_count`, `serror_rate` |
-| **Host-based** | Host-level behavioural stats | `dst_host_count`, `dst_host_srv_count` |
-
-> **Key features for R2L detection:** `duration` (connection duration), `service` (service requested), `num_failed_logins` (host-level failed attempts)
->
-> **Key features for U2R detection:** `num_file_creations` (files created by process), `num_shells` (shell prompts invoked)
-
----
-
-## 🏗️ Project Architecture
-
-```
-Network-Intrusion-Detection-System/
-├── NSL_Dataset/
-│   ├── Train.txt                   # Training data
-│   └── Test.txt                    # Test data
-├── results/
-│   ├── 2020-06-15 15_28_16-Window.png
-│   ├── 2020-06-15 15_29_02-Window.png
-│   ├── 2020-06-15 15_30_02-Window.png
-│   ├── 2020-06-15 15_31_30-Window.png
-│   ├── 2020-06-15 15_31_58-Window.png
-│   └── 2020-06-15 15_32_25-Window.png
-├── static/
-│   └── style.css
-├── templates/
-│   └── index.html                  # Flask frontend
-├── Network Intrusion Detection System.ipynb   # Full EDA + Modelling
-├── app.py                          # Flask application
-├── model.pkl                       # Trained classification model
-├── corrm.csv                       # Correlation matrix output
-├── num_summary.csv                 # Numerical features summary
-├── pandas_profiling.html           # Auto-generated EDA report
-├── Dockerfile
-├── Procfile
-├── requirements.txt
-└── LICENSE
+```text
+NSL_Dataset/ (ou USE_SIMULATED=true)
+   │
+   ▼  [P1] python -m src.data.prepare  (validation Pandera + docs/features.json)
+data/processed/{train,test}.csv
+   │
+   ├──► [P1] python -m src.train     ──► models/model.joblib + models/model.sha256
+   │         python -m src.evaluate  ──► vérifie SHA-256 ──► models/metrics.json
+   │
+   └──► [P2] python -m src.tuning.optimize
+                ├─ Optuna compare 4 familles (random_forest, hist_gradient_boosting,
+                │  logistic_regression, xgboost) sur validation stratifiée
+                ├─ Enregistre les essais + modèle final dans MLflow (secmlops_nids@challenger)
+                └─ Calcule et stocke le tag model_sha256 + journal d'audit
+                   │
+                   ▼  [P2] python -m src.registry.promote
+                      ├─ 1) Vérifie l'intégrité SHA-256 (refus immédiat si altéré)
+                      ├─ 2) Applique la règle recall + tolérance F1 (params.yaml)
+                      └─ 3) Assigne l'alias @champion + journalise dans audit_log.jsonl
 ```
 
 ---
 
-## 🔍 Approach
+## Détail des livrables intégrés
 
-### 1. Exploratory Data Analysis (EDA)
-- Generated automated profiling report using **pandas-profiling** (`pandas_profiling.html`) — a full statistical summary of all 41 features
-- Analysed **correlation matrix** (`corrm.csv`) to identify redundant or highly correlated features
-- Studied class imbalance across 5 attack categories
-- Summarised numerical feature distributions (`num_summary.csv`) to guide preprocessing
+### Partie P1 — Données, Entraînement, Évaluation & CI
+- **Assainissement et schéma ([docs/features.json](docs/features.json), [src/data/schema.py](src/data/schema.py), [src/data/prepare.py](src/data/prepare.py)) :**
+  - Tâche normalisée en classification binaire (`target` : `0 = normal`, `1 = attack`), suppression des colonnes à fuite de cible (`attack`, `last_flag`).
+  - Validation stricte Pandera des **41 features réseau** (types, bornes min/max, valeurs catégorielles autorisées).
+  - Mode simulé (`USE_SIMULATED=true`) permettant d'exécuter les tests et la CI sans le dataset brut `NSL_Dataset/`.
+- **Entraînement et intégrité ([src/train.py](src/train.py), [src/evaluate.py](src/evaluate.py)) :**
+  - Pipeline scikit-learn autonome (`SimpleImputer` + `StandardScaler` sur les numériques, `SimpleImputer` + `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` sur les catégorielles) avec graine fixe (`seed=42`).
+  - Sauvegarde de `models/model.joblib` et de son empreinte `models/model.sha256`.
+  - Vérification obligatoire du hash SHA-256 avant évaluation et génération de `models/metrics.json`.
+- **Orchestration & CI ([dvc.yaml](dvc.yaml), [.github/workflows/ml.yml](.github/workflows/ml.yml), [tests/data/](tests/data/)) :**
+  - Pipeline DVC en 3 étapes (`data` $\rightarrow$ `train` $\rightarrow$ `evaluate`).
+  - 8 tests automatisés (contrat `features.json`, rejet des valeurs invalides/nulles, déterminisme par seed, rejet d'un hash corrompu, interrupteur MLflow).
+  - Workflow GitHub Actions exécuté en Python 3.11 sur données simulées.
+- **Scores de référence P1 (NSL-KDD réel `Test.txt`, `RandomForestClassifier`, `seed=42`, `threshold=0.5`) :**
+  - Accuracy : `0.7773` · Precision : `0.9687` · Recall : `0.6292` · F1-score : `0.7629`
 
-### 2. Data Preprocessing & Feature Engineering
-- Handled **categorical features**: `protocol_type` (tcp/udp/icmp), `service`, `flag` — encoded to numerical format
-- Applied **label encoding** for multi-class target variable
-- Feature selection based on correlation analysis to reduce dimensionality
-
-### 3. Two-Layer Classification Strategy
-
-**Problem 1 — Binary Classification:**
-```
-Input: Network Traffic Features
-Output: Normal (0) or Attack (1)
-```
-
-**Problem 2 — Multi-class Classification:**
-```
-Input: Network Traffic Features
-Output: Normal | DOS | PROBE | R2L | U2R
-```
-
-Both problems are solved using the same trained model, allowing flexible deployment.
-
-### 4. Model Training & Serialization
-- Trained a high-accuracy classification model on NSL-KDD training set
-- Evaluated on held-out test set with focus on precision, recall, and F1-score per class
-- Serialized final model as `model.pkl` for production inference via Flask
-
-### 5. Deployment
-- Built a **Flask web application** — users input network traffic features and receive instant attack classification
-- Containerized with **Docker** for easy portability and deployment
-- Originally deployed on Heroku (migrating to Render — see below)
+### Partie P2 — Optimisation Optuna, Registre MLflow & Gouvernance
+- **Tuning multi-modèles ([src/tuning/data.py](src/tuning/data.py), [src/tuning/optimize.py](src/tuning/optimize.py)) :**
+  - Lit `data/processed/{train,test}.csv` (colonne `target`) sans jamais exposer `test.csv` pendant l'optimisation (validation stratifiée depuis `train.csv`).
+  - Compare avec Optuna (trials et durée bornés dans [params.yaml](params.yaml)) : `random_forest`, `hist_gradient_boosting`, `logistic_regression` et `xgboost`.
+  - Maximise le `recall` tout en imposant un plancher `f1_floor`, puis enregistre le meilleur modèle comme `secmlops_nids@challenger` avec son tag `model_sha256`.
+- **Promotion, vérification, rollback & audit ([src/registry/](src/registry/)) :**
+  - [promote.py](src/registry/promote.py) : contrôle d'intégrité SHA-256 avant toute décision, puis promotion en `@champion` uniquement si les seuils ou l'amélioration du `recall` (avec tolérance `f1_tolerance`) sont respectés (`0 = promu`, `1 = refusé`, `2 = erreur`).
+  - [verify_model.py](src/registry/verify_model.py) : recalcule l'empreinte SHA-256 du modèle servi et la compare au registre.
+  - [rollback.py](src/registry/rollback.py) : permet de revenir uniquement vers une version déjà promue et intègre.
+  - [audit.py](src/registry/audit.py) : journal JSONL chaîné par hash (`reports/audit_log.jsonl`) détectant toute falsification d'historique.
+- **Infra, Make & Tests ([docker-compose.mlflow.yml](docker-compose.mlflow.yml), [p2.mk](p2.mk), [tests/registry/](tests/registry/)) :**
+  - Serveur MLflow 2.20.1 conteneurisé, lié à `127.0.0.1:5000` avec volume persistant `mlflow_data`.
+  - 7 tests automatisés (règles de promotion, chaîne d'audit, rejet d'un modèle modifié d'un bit, rollback).
 
 ---
 
-## 📈 Model Performance
+## Structure du dépôt
 
-| Metric | Target | Achieved |
-|--------|--------|----------|
-| Detection Rate | ≥ 98% | ✅ High |
-| False Alarm Rate | ≤ 1% | ✅ Low |
-| Classes | 5 (Normal + 4 attacks) | ✅ All covered |
-| Dataset | NSL-KDD benchmark | ✅ Industry standard |
-
-> Academic research on anomaly detection with NSL-KDD reports detection rates of **98%** while maintaining false alarm rates below 1% — a key benchmark this project targets.
-
----
-
-## 🛠️ Tech Stack
-
-| Category | Tools |
-|----------|-------|
-| Language | Python 3.8+ |
-| Data Processing | Pandas, NumPy |
-| EDA | pandas-profiling |
-| Visualisation | Matplotlib, Seaborn |
-| Modelling | Scikit-learn |
-| Web Framework | Flask |
-| Serialization | Pickle |
-| Containerization | Docker |
-| Deployment | Heroku → Render |
-| Notebook | Jupyter Notebook |
+```text
+├── .github/workflows/ml.yml      # CI GitHub Actions (Python 3.11)
+├── docs/features.json            # Contrat des 41 features NSL-KDD
+├── notebooks/                    # Notebook exploratoire d'origine
+├── src/
+│   ├── data/                     # [P1] Préparation & schéma Pandera
+│   ├── train.py                  # [P1] Entraînement & empreinte SHA-256
+│   ├── evaluate.py               # [P1] Évaluation & vérification SHA-256
+│   ├── tuning/                   # [P2] Chargement splits & Optuna multi-modèles
+│   └── registry/                 # [P2] Promotion, verify_model, rollback, audit
+├── tests/
+│   ├── data/                     # [P1] 8 tests données & pipeline
+│   └── registry/                 # [P2] 7 tests registre & sécurité
+├── params.yaml                   # Configuration centralisée (data, train, tuning, promotion)
+├── dvc.yaml                      # Pipeline DVC (data -> train -> evaluate)
+├── docker-compose.mlflow.yml     # Serveur MLflow local avec persistance
+├── p2.mk                         # Cibles Make pour P2 (tune, promote, rollback, verify-model)
+├── requirements.txt              # Dépendances Python communes
+└── app.py                        # Prototype Flask d'origine (à remplacer par l'API P3)
+```
 
 ---
 
-## 🚀 Running Locally
+## Installation et utilisation
 
-### Option 1: Standard Setup
-```bash
-# Clone the repository
-git clone https://github.com/vicky60629/Network-Intrusion-Detection-System.git
-cd Network-Intrusion-Detection-System
+### 1. Environnement Python (3.11 / 3.12)
 
-# Install dependencies
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-
-# Run the Flask app
-python app.py
-```
-Open `http://localhost:5000` in your browser.
-
-### Option 2: Docker
-```bash
-docker build -t nids-app .
-docker run -p 5000:5000 nids-app
 ```
 
----
+### 2. Lancer tous les tests (P1 + P2)
 
-## 🖥️ How to Use the App
+```powershell
+python -m pytest tests/data tests/registry -v -p no:warnings
+```
 
-1. Open the web app in your browser
-2. Enter the **network traffic features** into the input form (e.g., duration, protocol type, service, flag, byte counts, connection rates)
-3. Click **"Predict"**
-4. Get an instant classification: **Normal / DOS / PROBE / R2L / U2R**
+### 3. Exécuter le pipeline P1 (données + modèle de référence)
 
-**Example Input:**
-> Duration: 0, Protocol: TCP, Service: HTTP, Flag: SF, Src Bytes: 181, Dst Bytes: 5450 ...
+- **Avec le dataset réel** (`NSL_Dataset/Train.txt` et `NSL_Dataset/Test.txt` présents) :
+```powershell
+python -m src.data.prepare
+python -m src.train
+python -m src.evaluate
+```
 
-**Predicted Output:** ✅ Normal Traffic
+- **Sans dataset brut (mode simulé)** :
+```powershell
+$env:USE_SIMULATED = "true"
+python -m src.data.prepare
+python -m src.train
+python -m src.evaluate
+```
 
----
+### 4. Exécuter le cycle P2 (Optuna + Registre MLflow)
 
-## 📸 App Preview
+- **Option A — Tracking local SQLite :**
+```powershell
+$env:MLFLOW_TRACKING_URI = "sqlite:///mlflow.db"
+$env:MLFLOW_ARTIFACT_ROOT = "$PWD\mlflow_artifacts"
+python -m src.tuning.optimize --n-trials 10
+python -m src.registry.promote
+python -m src.registry.verify_model
+python -m src.registry.audit
+```
 
-| Input Screen | Prediction Result |
-|-------------|------------------|
-| ![Input](results/2020-06-15%2015_28_16-Window.png) | ![Result](results/2020-06-15%2015_30_02-Window.png) |
-
----
-
-## 💡 Key Learnings & Future Improvements
-
-**What worked well:**
-- NSL-KDD is a cleaner version of the original KDD'99 dataset — eliminates duplicate records that caused overfitting in older research
-- Two-problem framing (binary + multi-class) provides flexibility for different deployment scenarios
-- pandas-profiling for automated EDA saved significant exploration time
-
-**Future enhancements:**
-- [ ] Upgrade to **deep learning** — LSTM or CNN to capture sequential network packet patterns
-- [ ] Add **real-time packet capture** using Scapy or PyShark for live traffic analysis
-- [ ] Build an **alert dashboard** with Streamlit showing live attack rate charts
-- [ ] Test on newer datasets: **CICIDS2017** or **UNSW-NB15** for modern attack types
-- [ ] Add **SHAP values** to explain why a specific connection was flagged as an attack
-- [ ] Implement **MLflow** for experiment tracking across model versions
-- [ ] Explore **federated learning** for privacy-preserving NIDS across distributed networks
-
----
-
-## 🔒 Cybersecurity Context
-
-This project addresses two fundamentally different detection paradigms:
-
-**Misuse-based Detection** (Signature-based): Matches known attack patterns — favoured in commercial products for high accuracy and predictability.
-
-**Anomaly-based Detection** (this project's approach): Uses ML to learn "normal" behaviour and flag deviations — more powerful as it can detect **novel, previously unseen attacks** that signature-based systems miss entirely.
+- **Option B — Serveur MLflow Docker :**
+```powershell
+docker compose -f docker-compose.mlflow.yml up -d
+$env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"
+Remove-Item Env:MLFLOW_ARTIFACT_ROOT -ErrorAction SilentlyContinue
+python -m src.tuning.optimize --n-trials 10
+python -m src.registry.promote
+python -m src.registry.verify_model
+```
+Interface web MLflow disponible sur `http://127.0.0.1:5000`.
 
 ---
 
-## 👨‍💻 About the Author
+## Licence
 
-**Vicky Gupta** — Data Engineering Analyst @ Accenture (4.5 years) | Aspiring Data Scientist
-
-Passionate about applying machine learning to real-world security and business problems. Experienced in PySpark, ETL pipelines, and deploying end-to-end ML systems to production.
-
-🔗 [LinkedIn](https://www.linkedin.com/in/vicky-gupta-583016168/) | [GitHub](https://github.com/vicky60629)
-
-📧 vg60629@gmail.com
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
-
----
-
-⭐ **If you found this project useful, please star the repository — it helps the community discover it!**
+Projet sous licence MIT (voir [LICENSE](LICENSE)), basé sur le dépôt initial [Network-Intrusion-Detection-System](https://github.com/vicky60629/Network-Intrusion-Detection-System).
