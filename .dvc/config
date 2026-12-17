@@ -1,0 +1,5 @@
+[core]
+    remote = s3remote
+['remote "s3remote"']
+    url = s3://secmlops-nids-data/dvc-store
+    endpointurl = https://s3.us-west-004.backblazeb2.com
