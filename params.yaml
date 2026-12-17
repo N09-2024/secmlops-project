@@ -22,3 +22,16 @@ train:
   mlflow_logging: false
   mlflow_experiment: "secmlops"
   mlflow_model_name: "secmlops_nids"
+
+# --- P2 -------------------------------------------------------------
+tuning:
+  n_trials: 20        # nombre maximal d'essais Optuna
+  timeout_s: 300      # durée maximale de la recherche (secondes)
+  seed: 42
+  f1_floor: 0.50      # un essai sous ce F1 est pénalisé
+
+promotion:
+  min_recall: 0.60        # seuils du premier champion
+  min_f1: 0.60
+  min_recall_gain: 0.0    # le challenger doit battre le recall du champion de plus que ça
+  f1_tolerance: 0.02      # baisse de F1 tolérée par rapport au champion

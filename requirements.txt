@@ -11,4 +11,6 @@ dvc-s3==3.3.0
 pathspec==0.12.1
 PyYAML==6.0.2
 mlflow==2.21.3
+SQLAlchemy>=2.0,<2.1
 pytest==8.3.5
+optuna==5.1.0
