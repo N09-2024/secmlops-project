@@ -5,6 +5,8 @@ on:
   push:
     branches: [main, develop, feat/p4-monitoring-security]
   workflow_dispatch:
+  schedule:
+    - cron: "25 6 * * 2"
 
 permissions:
   contents: read

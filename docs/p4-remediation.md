@@ -69,3 +69,36 @@ L’environnement de scan est décrit dans [le guide des contrôles](p4-security
 La suite complète a validé les 46 tests dans une copie contenant les artefacts P1.
 Le candidat enregistré sur les données réelles a obtenu un rappel de 62,92 %
 et un F1 de 76,29 %. Il n’a pas été promu.
+
+## Suivi P4 des risques résiduels après le commit 844ecfd
+
+Le 18 décembre 2026, pip-audit ne propose aucune version corrigée pour
+PYSEC-2026-4403 à PYSEC-2026-4406 sur orjson 3.13.0. DVC utilise cette
+bibliothèque via dvc-data et sqltrie. Le workflow retrain sépare le client
+DVC et le processus ML dans deux environnements virtuels. Seul le téléchargement
+reçoit les secrets S3. Les environnements partagent le même utilisateur du
+runner et ne constituent donc pas une frontière de sécurité. Utiliser une clé
+en lecture seule et des sources DVC de confiance. L'audit local des 109
+dépendances résolues sans DVC ne signale aucun avis. L'audit global reste bloquant.
+
+Trivy relève 49 occurrences HIGH sur Debian 13.8, aucune CRITICAL et aucune
+sur les paquets Python. Aucun champ FixedVersion renseigné. Pour appliquer
+le durcissement à une instance de test sur un port 8000 libre, configurer
+API_TOKEN et le modèle puis exécuter depuis la racine du projet
+
+```powershell
+docker compose -p p4test -f docker-compose.yml -f docker-compose.p4-security.yml up -d --build api
+docker compose -p p4test -f docker-compose.yml -f docker-compose.p4-security.yml down
+```
+
+Exécuter la deuxième commande après les tests. La racine est en lecture
+seule, le volume des journaux reste accessible en écriture et /tmp utilise
+un espace temporaire de 256 Mio. Le profil retire les capacités Linux et
+interdit l'acquisition de privilèges. Tester aussi le chargement du modèle
+distant si celui-ci écrit dans un cache. Ce profil ne corrige pas les CVE.
+
+Le workflow Security prévoit un contrôle chaque mardi à 06 h 25 UTC une
+fois intégré à la branche par défaut. Sur P4, utiliser le déclenchement
+manuel ou un push. Dès publication d'un correctif, P4 doit vérifier la
+compatibilité DVC, reconstruire avec docker build --pull --no-cache,
+relancer les deux scans complets et conserver les rapports avant clôture.

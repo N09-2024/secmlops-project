@@ -25,7 +25,20 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - name: Isoler DVC et ses dépendances du processus ML
+        run: |
+          python -m venv "$RUNNER_TEMP/dvc-env"
+          python -m venv "$RUNNER_TEMP/training-env"
+          grep -E '^dvc(-s3)?==' requirements.txt > "$RUNNER_TEMP/dvc.txt"
+          grep -Ev '^dvc(-s3)?==' requirements.txt > "$RUNNER_TEMP/training.txt"
+          "$RUNNER_TEMP/dvc-env/bin/python" -m pip install -r "$RUNNER_TEMP/dvc.txt" -c requirements.txt
+          source "$RUNNER_TEMP/training-env/bin/activate"
+          python -m pip install -r "$RUNNER_TEMP/training.txt"
+          python -m pip check
+          if python -m pip show orjson >/dev/null 2>&1; then
+            echo "::error::orjson présent dans le processus ML"
+            exit 1
+          fi
       - name: Récupérer les données étiquetées versionnées
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.P4_DVC_ACCESS_KEY_ID }}
@@ -34,7 +47,7 @@ jobs:
         run: |
           : "${AWS_ACCESS_KEY_ID:?Secret P4_DVC_ACCESS_KEY_ID absent}"
           : "${AWS_SECRET_ACCESS_KEY:?Secret P4_DVC_SECRET_ACCESS_KEY absent}"
-          dvc pull NSL_Dataset.dvc
+          "$RUNNER_TEMP/dvc-env/bin/dvc" pull NSL_Dataset.dvc
       - name: Entraîner P1 et vérifier le candidat avec P2
         env:
           P4_MLFLOW_TRACKING_URI: ${{ secrets.P4_MLFLOW_TRACKING_URI }}
@@ -42,6 +55,7 @@ jobs:
           TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
         run: |
           : "${P4_MLFLOW_TRACKING_URI:?Registre MLflow P4 distant requis}"
+          source "$RUNNER_TEMP/training-env/bin/activate"
           python -m src.drift.retrain --trigger "$TRIGGER"
       - uses: actions/upload-artifact@v4
         with:
