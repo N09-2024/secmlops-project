@@ -18,7 +18,6 @@ MODEL_NAME = "secmlops_nids"
 EXPERIMENT = "secmlops"
 ALIAS_CHAMPION = "champion"
 ALIAS_CHALLENGER = "challenger"
-MODEL_ARTIFACT = "model/model.pkl"  # fichier réellement servi par l'API
 
 TUNING_DEFAULTS = {
     "n_trials": 20,
@@ -73,7 +72,12 @@ def sha256_file(path: str | Path) -> str:
 def hash_of_run_model(run_id: str) -> str:
     """Télécharge le modèle tel que servi par l'API et calcule son SHA-256."""
     with tempfile.TemporaryDirectory() as tmp:
-        local = mlflow.artifacts.download_artifacts(
-            artifact_uri=f"runs:/{run_id}/{MODEL_ARTIFACT}", dst_path=tmp
-        )
-        return sha256_file(local)
+        folder = Path(mlflow.artifacts.download_artifacts(
+            artifact_uri=f"runs:/{run_id}/model", dst_path=tmp
+        ))
+        # MLflow 3 utilise skops par défaut. P2 conserve aussi des modèles cloudpickle.
+        metadata = yaml.safe_load((folder / "MLmodel").read_text(encoding="utf-8"))
+        filename = metadata["flavors"]["sklearn"]["pickled_model"]
+        if filename not in {"model.pkl", "model.skops"}:
+            raise ValueError("Nom d’artefact sklearn inattendu")
+        return sha256_file(folder / filename)

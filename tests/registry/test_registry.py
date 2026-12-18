@@ -57,8 +57,11 @@ def test_promotion_then_audit(env):
 def test_tampered_model_is_never_promoted(env):
     optimize.main(n_trials=3, seed=1)
     client = get_client()
-    run = client.get_run(client.get_model_version(MODEL_NAME, "1").run_id)
-    artefact = Path(url2pathname(urlparse(run.info.artifact_uri).path)) / "model" / "model.pkl"
+    version = client.get_model_version(MODEL_NAME, "1")
+    # Modifier le véritable artefact du registre temporaire, et non une copie téléchargée.
+    model_id = version.model_id or version.source.removeprefix("models:/")
+    location = client.get_logged_model(model_id).artifact_location
+    artefact = Path(url2pathname(urlparse(location).path)) / "model.pkl"
     data = bytearray(artefact.read_bytes())
     data[len(data) // 2] ^= 0x01          # un seul bit modifié
     artefact.write_bytes(bytes(data))

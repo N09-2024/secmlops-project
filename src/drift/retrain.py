@@ -20,7 +20,7 @@ from src.registry import common
 from src.registry.audit import log_audit
 from src.registry.promote import decide
 from src.registry.verify_model import verify_version
-from src.train import train
+from src.train import skops_types_for_training, train
 
 
 def active_episode(alerts):
@@ -81,7 +81,9 @@ def retrain(output, trigger):
         mlflow.log_artifact("NSL_Dataset.dvc")
         info = mlflow.sklearn.log_model(
             pipeline, artifact_path="model", registered_model_name=name,
-            pip_requirements=["scikit-learn==1.6.1", "pandas==2.2.3", "numpy==2.1.3"],
+            serialization_format="skops",
+            skops_trusted_types=skops_types_for_training(params["train"]["model_type"]),
+            pip_requirements=["scikit-learn==1.6.1", "pandas==2.2.3", "numpy==2.1.3", "skops==0.16.0"],
         )
         version = str(info.registered_model_version)
         digest = common.hash_of_run_model(run_id)

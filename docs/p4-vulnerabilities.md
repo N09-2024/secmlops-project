@@ -1,5 +1,8 @@
 # Suivi des vulnérabilités · 18 décembre 2026
 
+Ce document conserve les résultats **avant correction**. Consulter le
+[bilan après correction](p4-remediation.md) pour le statut actuel des contrôles.
+
 Base Git `8b63af3` avec les ajouts locaux de P4. Les responsables proposés
 ci-dessous correspondent aux composants du projet. P4 suit les preuves.
 Les priorités indiquent un ordre de traitement, pas un score de gravité CVSS.
