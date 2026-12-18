@@ -1,0 +1,39 @@
+name: secmlops-p4
+services:
+  drift-exporter:
+    image: python:3.12-alpine
+    user: "65534:65534"
+    read_only: true
+    command: ["python", "-B", "/exporter.py"]
+    volumes:
+      - ./monitoring/drift_exporter.py:/exporter.py:ro
+      - ./reports:/reports:ro
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - metrics:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.3.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/p4/nids.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/p4:ro
+      - dashboards:/var/lib/grafana
+
+volumes:
+  metrics:
+  dashboards:

@@ -9,7 +9,7 @@ help:            ## Affiche les cibles disponibles
 	@echo "Cibles P1 : data, train, evaluate"
 	@echo "Cibles P2 : tune, promote, rollback, verify-model, audit-check, test-p2"
 	@echo "Cibles P3 : serve, test"
-	@echo "Cibles P4 : drift (stub), scan (stub)"
+	@echo "Cibles P4 : drift, scan"
 
 # --- P1 : Données, entraînement & évaluation ---
 data:            ## Prépare et valide les données (src.data.prepare)
@@ -28,9 +28,9 @@ serve:           ## Lance l'API FastAPI en local sur le port 8000
 test:            ## Lance tous les tests (data, registry, api, contract)
 	$(PY) -m pytest tests/ -v -p no:warnings
 
-# --- P4 : Monitoring & sécurité (stubs en attente de P4) ---
-drift:           ## [Stub P4] Rapport Evidently (en attente d'implémentation P4)
-	@echo "[STUB P4] make drift : fonctionnalité P4 non encore implémentée."
+# --- P4 : Monitoring & sécurité ---
+drift:           ## Rapport Evidently
+	$(PY) -m src.drift.monitor_drift
 
-scan:            ## [Stub P4] Scans de sécurité (en attente d'implémentation P4)
-	@echo "[STUB P4] make scan : fonctionnalité P4 non encore implémentée."
+scan:            ## Contrôles bloquants de sécurité
+	$(PY) -m monitoring.scan

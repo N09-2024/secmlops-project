@@ -1,0 +1,52 @@
+name: P4 retraining
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p4-retraining
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.event_name == 'workflow_dispatch' || vars.P4_RETRAIN_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Récupérer les données étiquetées versionnées
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.P4_DVC_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.P4_DVC_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          : "${AWS_ACCESS_KEY_ID:?Secret P4_DVC_ACCESS_KEY_ID absent}"
+          : "${AWS_SECRET_ACCESS_KEY:?Secret P4_DVC_SECRET_ACCESS_KEY absent}"
+          dvc pull NSL_Dataset.dvc
+      - name: Entraîner P1 et vérifier le candidat avec P2
+        env:
+          P4_MLFLOW_TRACKING_URI: ${{ secrets.P4_MLFLOW_TRACKING_URI }}
+          MLFLOW_TRACKING_TOKEN: ${{ secrets.P4_MLFLOW_TRACKING_TOKEN }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}
+        run: |
+          : "${P4_MLFLOW_TRACKING_URI:?Registre MLflow P4 distant requis}"
+          python -m src.drift.retrain --trigger "$TRIGGER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p4-retrain-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/retrain/result.json
+            reports/retrain/audit.jsonl
+          if-no-files-found: error

@@ -1,0 +1,34 @@
+rule_files: [alerts.yml]
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'up{job="drift",instance="test"}'
+        values: '1x18'
+      - series: 'p4_report_valid{job="drift",instance="test"}'
+        values: '1x8 0x9'
+      - series: 'p4_report_timestamp_seconds{job="drift",instance="test"}'
+        values: '0x18'
+      - series: 'p4_drift{job="drift",instance="test",kind="data"}'
+        values: '1x4 0x13'
+      - series: 'p4_drift{job="drift",instance="test",kind="prediction"}'
+        values: '0x4 1x13'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="DataDrift",alertstate="pending"})'
+        eval_time: 10s
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: 'count(ALERTS{alertname="DataDrift",alertstate="firing"})'
+        eval_time: 20s
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: 'ALERTS{alertname="DataDrift"}'
+        eval_time: 30s
+        exp_samples: []
+      - expr: 'count(ALERTS{alertname="PredictionDrift",alertstate="firing"})'
+        eval_time: 40s
+        exp_samples: [{labels: '{}', value: 1}]
+      - expr: 'ALERTS{alertname="PredictionDrift"}'
+        eval_time: 50s
+        exp_samples: []
+      - expr: 'count(ALERTS{alertname="DriftReportUnavailable",alertstate="firing"})'
+        eval_time: 80s
+        exp_samples: [{labels: '{}', value: 1}]
