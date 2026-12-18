@@ -69,7 +69,7 @@ data/processed/{train,test}.csv
   - [rollback.py](src/registry/rollback.py) : permet de revenir uniquement vers une version déjà promue et intègre.
   - [audit.py](src/registry/audit.py) : journal JSONL chaîné par hash (`reports/audit_log.jsonl`) détectant toute falsification d'historique.
 - **Infra, Make & Tests ([docker-compose.mlflow.yml](docker-compose.mlflow.yml), [p2.mk](p2.mk), [tests/registry/](tests/registry/)) :**
-  - Serveur MLflow 2.20.1 conteneurisé, lié à `127.0.0.1:5000` avec volume persistant `mlflow_data`.
+  - Serveur MLflow 3.18.2 conteneurisé, lié à `127.0.0.1:5000` avec volume persistant `mlflow_data`. Avant de réutiliser une base 2.x, consulter les [précautions de migration](docs/p4-remediation.md).
   - 7 tests automatisés (règles de promotion, chaîne d'audit, rejet d'un modèle modifié d'un bit, rollback).
 
 ---

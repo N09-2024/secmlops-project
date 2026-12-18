@@ -129,6 +129,16 @@ def train(params_path: str | Path = "params.yaml") -> None:
     _log_to_mlflow(pipeline, train_params, sha256_hex)
 
 
+def skops_types_for_training(model_type: str) -> list[str]:
+    """Types du pipeline P1 construit localement, jamais déduits d'un fichier externe."""
+    types = ["numpy.dtype", "sklearn.compose._column_transformer._RemainderColsList"]
+    if model_type == "random_forest":
+        types.append("sklearn.tree._tree.Tree")
+    elif model_type == "hist_gradient_boosting":
+        types.append("sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor")
+    return types
+
+
 def _log_to_mlflow(
     pipeline: Pipeline, train_params: dict[str, Any], sha256_hex: str
 ) -> None:
@@ -159,6 +169,8 @@ def _log_to_mlflow(
         mlflow.set_tag("model_sha256", sha256_hex)
         mlflow.sklearn.log_model(
             pipeline,
+            serialization_format="skops",
+            skops_trusted_types=skops_types_for_training(train_params.get("model_type", "random_forest")),
             artifact_path="model",
             registered_model_name=train_params.get("mlflow_model_name", "secmlops_nids"),
         )

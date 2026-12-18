@@ -1,0 +1,82 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop, feat/p4-monitoring-security]
+  workflow_dispatch:
+  schedule:
+    - cron: "25 6 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks — historique Git
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.24.3 git --redact --exit-code 10 .
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install bandit==1.9.4
+      - name: Bandit — gravité moyenne ou élevée
+        run: python -m monitoring.scan --only bandit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p4-bandit
+          path: reports/security/bandit.json
+          if-no-files-found: error
+          retention-days: 14
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pip-audit==2.10.1
+      - name: pip-audit — dépendances directes et transitives
+        run: python -m monitoring.scan --only pip-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p4-pip-audit
+          path: reports/security/pip-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trivy — vulnérabilités élevées et critiques
+        run: python3 -m monitoring.scan --only trivy
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p4-trivy
+          path: reports/security/trivy.json
+          if-no-files-found: error
+          retention-days: 14

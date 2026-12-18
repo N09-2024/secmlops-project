@@ -1,0 +1,30 @@
+groups:
+  - name: secmlops-drift
+    rules:
+      - record: p4:report_ready
+        expr: |
+          (up{job="drift"} * p4_report_valid
+          * (time() - p4_report_timestamp_seconds <= bool 3600)
+          * (time() - p4_report_timestamp_seconds >= bool -60))
+          or (up{job="drift"} * 0)
+      - alert: DriftReportUnavailable
+        expr: p4:report_ready == 0 or absent(p4:report_ready)
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Vérifier le service P4 et régénérer le rapport Evidently (validité 1 h)."
+      - alert: DataDrift
+        expr: p4_drift{kind="data"} == 1 and on(job, instance) p4:report_ready == 1
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dérive des entrées détectée. Examiner les variables dans reports/drift.html."
+      - alert: PredictionDrift
+        expr: p4_drift{kind="prediction"} == 1 and on(job, instance) p4:report_ready == 1
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dérive des classes prédites. Comparer les proportions dans reports/drift.json."

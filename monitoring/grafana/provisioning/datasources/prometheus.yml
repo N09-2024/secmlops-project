@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus P4
+    uid: prom-p4
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 5s

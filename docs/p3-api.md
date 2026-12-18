@@ -13,7 +13,7 @@ L'API FastAPI remplace le prototype Flask (`app.py`) sur le port `8000` :
 - `api/main.py` : cycle de vie `lifespan`, endpoints `GET /health`, `GET /ready` (`503` si modèle absent), `GET /metrics` et `POST /predict`.
 
 ## 2. Conteneurisation et orchestration
-- `Dockerfile` : image `python:3.11-slim`, exécution sous l'utilisateur non-root `appuser`, exposition du port `8000` avec `uvicorn api.main:app`.
+- `Dockerfile` : construction en deux étapes sur `python:3.12-slim-trixie`, dépendances CPU d'inférence dans `requirements-api.txt`, utilisateur non-root `appuser`, port `8000` avec `python -m uvicorn api.main:app`.
 - `docker-compose.yml` : service `api` tagué `secmlops-api:${IMAGE_TAG:-0.1.0}` (jamais `latest`), montage `./models:/app/models:ro` et `./logs:/app/logs`, sans token par défaut en dur.
 - `Makefile` : centralise les commandes P1 (`data`, `train`, `evaluate`), P2 (`include p2.mk`), P3 (`serve`, `test`) et les stubs P4 (`drift`, `scan`).
 - `.github/CODEOWNERS` : protège la propriété de chaque répertoire et fichier entre P1, P2, P3 et P4.
