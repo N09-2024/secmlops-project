@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -106,9 +107,10 @@ def retrain(output, trigger):
         result = dict(trigger=trigger, run_id=run_id, version=version, scores=scores,
                       model_sha256=digest, champion=champion, eligible=eligible,
                       reason=reason, promoted=False)
-        content = json.dumps(result, indent=2, ensure_ascii=False)
-        (output / "result.json").write_text(content, encoding="utf-8")
-        print(content)
+    # Ne publier le résultat qu'après la clôture du run MLflow.
+    content = json.dumps(result, indent=2, ensure_ascii=False)
+    (output / "result.json").write_text(content, encoding="utf-8")
+    print(content)
 
 
 def check_alerts(output):
@@ -126,6 +128,9 @@ def check_alerts(output):
 
 
 def main():
+    # MLflow affiche des emoji avant de clôturer un run HTTP, même sur CP1252.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trigger", choices=["manual", "schedule", "alert"], default="manual")
     parser.add_argument("--output", type=Path, default=Path("reports/retrain"))

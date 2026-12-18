@@ -1,8 +1,27 @@
+import io
 import json
+import sys
 
 import httpx
 
 from src.drift import retrain
+
+
+def test_cli_mlflow_output_cp1252(monkeypatch):
+    buffer = io.BytesIO()
+    stream = io.TextIOWrapper(buffer, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(sys, "argv", ["retrain", "--trigger", "schedule"])
+
+    def simulate_mlflow(output, trigger):
+        print("\U0001f3c3 View run", trigger)
+        print("\U0001f9ea View experiment")
+
+    monkeypatch.setattr(retrain, "retrain", simulate_mlflow)
+    retrain.main()
+    stream.flush()
+    assert b"View run schedule" in buffer.getvalue()
+    assert b"View experiment" in buffer.getvalue()
 
 
 def alert(name="DataDrift", state="firing", start="2026-12-18T00:10:00Z"):
